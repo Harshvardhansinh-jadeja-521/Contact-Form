@@ -1,0 +1,268 @@
+<!-- Save as minimal-animated-form-fixed.html and open in your browser -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Minimal Animated Form — Fixed</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#f7fbff; --muted:#6b7280; --accentA:#7c3aed; --accentB:#06b6d4; --danger:#ef4444; --success:#10b981; }
+  html,body{height:100%;}
+  body{ margin:0; font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial; background:
+    radial-gradient(1200px 600px at 10% 10%, rgba(124,58,237,0.06), transparent 6%),
+    radial-gradient(1000px 500px at 95% 80%, rgba(6,182,212,0.06), transparent 6%),
+    var(--bg);
+    display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .card{ width:100%; max-width:920px; background:linear-gradient(180deg, rgba(255,255,255,0.96), rgba(250,251,255,0.98)); border-radius:16px; box-shadow:0 18px 40px rgba(15,23,42,0.08); padding:28px; position:relative; overflow:hidden; }
+  .stripe{ height:6px; width:36%; border-radius:999px; background:linear-gradient(90deg,var(--accentA),var(--accentB)); box-shadow:0 10px 30px rgba(124,58,237,0.12); margin-bottom:14px; }
+  .row{ display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:10px; }
+  h1{ margin:0; font-size:20px; letter-spacing:-0.2px; }
+  p.small{ margin:6px 0 0; color:var(--muted); font-size:13px; }
+  .grid{ display:grid; grid-template-columns: repeat(2, 1fr); gap:12px; } @media (max-width:720px){ .grid{ grid-template-columns: 1fr } }
+  .field{ position:relative; }
+  .input, textarea{ width:100%; border-radius:10px; border:1px solid #e6e9ee; padding:14px 14px; font-size:15px; background:transparent; outline:none; transition: box-shadow .18s ease, transform .12s ease, border-color .12s ease; color:#0f172a; }
+  textarea{ min-height:120px; resize:vertical; padding-top:18px; }
+  .label{ position:absolute; left:14px; top:12px; font-size:12px; color:var(--muted); pointer-events:none; transform-origin:left top; transition: transform .14s ease, opacity .12s ease; }
+  .input:not(:placeholder-shown) + .label, textarea:not(:placeholder-shown) + .label, .input:focus + .label, textarea:focus + .label{ transform: translateY(-18px) scale(.86); opacity:0.98; }
+  .halo{ position:absolute; inset:-8px; border-radius:14px; pointer-events:none; opacity:0; transform:scale(.96); transition: opacity .16s ease, transform .18s ease; }
+  .input:focus ~ .halo, textarea:focus ~ .halo{ opacity:1; transform:scale(1) }
+  .hint{ color:var(--muted); font-size:13px; margin-top:6px; }
+  .error{ color:var(--danger); font-size:13px; margin-top:6px; }
+  .bottom{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; }
+  .btn{ display:inline-flex; align-items:center; gap:10px; background:linear-gradient(90deg,var(--accentA),var(--accentB)); color:white; padding:12px 18px; border-radius:10px; border:none; cursor:pointer; font-weight:700; box-shadow:0 12px 34px rgba(124,58,237,0.12); transform-origin:center; transition: transform .12s ease, box-shadow .12s ease; }
+  .btn:active{ transform: translateY(2px) scale(.995); }
+  .live{ display:flex; align-items:center; gap:8px; }
+  .live-dot{ width:10px; height:10px; border-radius:999px; background:#10b981; box-shadow:0 8px 20px rgba(16,185,129,0.12); }
+  .response{ margin-top:12px; min-height:46px; display:flex; align-items:center; gap:12px; }
+  input[type=checkbox]{ width:16px; height:16px; }
+  .muted{ color:var(--muted) }
+  @keyframes shake { 0%{transform:translateX(0)}16%{transform:translateX(-8px)}33%{transform:translateX(8px)}50%{transform:translateX(-6px)}66%{transform:translateX(6px)}83%{transform:translateX(-2px)}100%{transform:translateX(0)} }
+  #particles{ position:absolute; inset:0; pointer-events:none; z-index:5; }
+</style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- React + ReactDOM + Babel -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+  const { useState, useRef, useEffect } = React;
+
+  function ParticleBurst({ x, y, color, trigger }) {
+    const canvasRef = useRef(null);
+    useEffect(() => {
+      if (!trigger) return;
+      const canvas = canvasRef.current;
+      const ctx = canvas.getContext('2d');
+      let particles = [];
+      const W = canvas.width = canvas.clientWidth;
+      const H = canvas.height = canvas.clientHeight;
+      const rand = (a,b) => Math.random()*(b-a)+a;
+
+      for(let i=0;i<30;i++){
+        particles.push({
+          x, y,
+          vx: rand(-6,6),
+          vy: rand(-10, -2),
+          r: rand(3,8),
+          life: rand(40,90),
+          hue: Math.random()*30-10
+        });
+      }
+
+      let raf = null;
+      function step(){
+        ctx.clearRect(0,0,W,H);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.35;
+          p.life -= 1.5;
+          const a = Math.max(0, p.life / 90);
+          ctx.beginPath();
+          const hueBase = color === 'accent' ? 280 : 190;
+          ctx.fillStyle = `hsla(${hueBase + p.hue},90%,60%,${a})`;
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+          ctx.fill();
+        });
+        particles = particles.filter(p => p.life>0);
+        if(particles.length) raf = requestAnimationFrame(step);
+      }
+      step();
+      return () => cancelAnimationFrame(raf);
+    }, [trigger, x, y, color]);
+
+    return <canvas ref={canvasRef} id="particles" style={{ zIndex:5 }} />;
+  }
+
+  function MinimalFormFixed(){
+    const [state, setState] = useState({ name:'', email:'', phone:'', message:'', agree:false });
+    const [errors, setErrors] = useState({});
+    const [status, setStatus] = useState('idle');
+    const [serverMsg, setServerMsg] = useState('');
+    const [burst, setBurst] = useState({ t:0, x:0, y:0, color:'accent' });
+    const cardRef = useRef(null);
+
+    useEffect(()=> {
+      if(status === 'error'){
+        const el = cardRef.current;
+        if(el){ el.style.animation = 'shake .9s'; setTimeout(()=> el.style.animation='',900); }
+      }
+    }, [status]);
+
+    function setField(k,v){
+      setState(s => ({...s, [k]: v}));
+      setErrors(e => ({...e, [k]: undefined}));
+    }
+
+    function validate(s){
+      const e = {};
+      if(!s.name || s.name.trim().length<2) e.name = '2+ chars';
+      // improved regex
+      if (!s.email || !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(s.email))e.email = "invalid email";
+
+      if(s.phone && !/^[0-9]{10,12}$/.test(s.phone)) e.phone = '10–12 digits';
+      if(!s.message || s.message.trim().length<8) e.message = '8+ chars';
+      if(!s.agree) e.agree = 'required';
+      return e;
+    }
+
+    async function handleSubmit(ev){
+      ev.preventDefault();
+      console.log('submit clicked', state);
+      setServerMsg('');
+      const e = validate(state);
+      console.log('validation:', e);
+      if(Object.keys(e).length){
+        setErrors(e);
+        setStatus('error');
+        setTimeout(()=> setStatus('idle'), 1200);
+        const rect = ev.currentTarget.getBoundingClientRect();
+        setBurst({ t: Date.now(), x: ev.clientX - rect.left, y: ev.clientY - rect.top, color:'danger' });
+        return;
+      }
+
+      setStatus('sending');
+      const rect = ev.currentTarget.getBoundingClientRect();
+      setBurst({ t: Date.now(), x: ev.clientX - rect.left, y: ev.clientY - rect.top, color:'accent' });
+
+      // simulate network
+      await new Promise(r=>setTimeout(r,800));
+      setStatus('success');
+      setServerMsg('Sent — nice.');
+      setState({ name:'', email:'', phone:'', message:'', agree:false });
+      setTimeout(()=> setStatus('idle'), 2000);
+    }
+
+    // tiny parallax on pointer
+    useEffect(()=>{
+      const el = cardRef.current;
+      if(!el) return;
+      const onMove = (e) => {
+        const r = el.getBoundingClientRect();
+        const dx = (e.clientX - (r.left + r.width/2)) / r.width;
+        const dy = (e.clientY - (r.top + r.height/2)) / r.height;
+        el.style.transform = `translate3d(${dx*6}px, ${dy*6}px, 0) rotateX(${ -dy*3 }deg) rotateY(${ dx*3 }deg)`;
+      };
+      const onLeave = () => el.style.transform = '';
+      window.addEventListener('pointermove', onMove);
+      el.addEventListener('pointerleave', onLeave);
+      return ()=> { window.removeEventListener('pointermove', onMove); el.removeEventListener('pointerleave', onLeave); };
+    },[]);
+
+    const cardRect = cardRef.current ? cardRef.current.getBoundingClientRect() : { left:0, top:0 };
+    const particleX = burst.x;
+    const particleY = burst.y;
+
+    return (
+      <div className="card" ref={cardRef} style={{ position:'relative' }}>
+        { burst.t ? <ParticleBurst x={particleX} y={particleY} color={burst.color} trigger={burst.t} /> : null }
+        <div className="stripe"></div>
+        <div className="row">
+          <div>
+            <h1>Minimal — insane interactions (fixed)</h1>
+            <p className="small">Calm design. Explosive motion when you touch it. Open console for debug logs.</p>
+          </div>
+          <div className="live" aria-hidden>
+            <div className="live-dot"></div>
+            <div className="muted">Live</div>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} noValidate>
+          <div className="grid">
+            <div className="field">
+              <input className="input" placeholder=" " value={state.name} onChange={e=> setField('name', e.target.value)} />
+              <label className="label">Full name</label>
+              <div className="halo" style={{ background:'radial-gradient(circle, rgba(124,58,237,0.08), transparent 35%)' }}></div>
+              { errors.name ? <div className="error">{errors.name}</div> : null }
+            </div>
+
+            <div className="field">
+              <input className="input" placeholder=" " value={state.email} onChange={e=> setField('email', e.target.value)} />
+              <label className="label">Email</label>
+              <div className="halo" style={{ background:'radial-gradient(circle, rgba(6,182,212,0.08), transparent 35%)' }}></div>
+              { errors.email ? <div className="error">{errors.email}</div> : null }
+            </div>
+
+            <div className="field">
+              <input className="input" placeholder=" " value={state.phone} onChange={e=> setField('phone', e.target.value)} />
+              <label className="label">Phone (optional)</label>
+              <div className="halo" style={{ background:'radial-gradient(circle, rgba(99,102,241,0.06), transparent 35%)' }}></div>
+              { errors.phone ? <div className="error">{errors.phone}</div> : null }
+            </div>
+
+            <div className="field" style={{ gridColumn:'1 / -1' }}>
+              <textarea className="input" placeholder=" " value={state.message} onChange={e=> setField('message', e.target.value)} />
+              <label className="label">Message</label>
+              <div className="halo" style={{ background:'radial-gradient(circle, rgba(124,58,237,0.06), transparent 35%)' }}></div>
+              { errors.message ? <div className="error">{errors.message}</div> : null }
+            </div>
+          </div>
+
+          <div className="bottom">
+            <label style={{ display:'flex', gap:8, alignItems:'center' }}>
+              <input type="checkbox" checked={state.agree} onChange={e=> setField('agree', e.target.checked)} />
+              <span className="muted">I agree to be contacted</span>
+            </label>
+
+            <button className="btn" type="submit" onPointerDown={e=>{
+              const b = e.currentTarget.getBoundingClientRect();
+              const ripple = document.createElement('span');
+              ripple.style.position='absolute';
+              ripple.style.width='8px';
+              ripple.style.height='8px';
+              ripple.style.borderRadius='999px';
+              ripple.style.left = (e.clientX - b.left - 4) + 'px';
+              ripple.style.top = (e.clientY - b.top - 4) + 'px';
+              ripple.style.background = 'rgba(255,255,255,0.18)';
+              ripple.style.transform='scale(1)';
+              ripple.style.opacity='1';
+              ripple.style.transition='transform .6s ease, opacity .6s ease';
+              e.currentTarget.appendChild(ripple);
+              requestAnimationFrame(()=> { ripple.style.transform = 'scale(18)'; ripple.style.opacity = '0'; });
+              setTimeout(()=> ripple.remove(), 650);
+            }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M2 12l20-9-9 20-3-8-8-3z" fill="white"/></svg>
+              <span>{ status === 'sending' ? 'Sending...' : 'Send' }</span>
+            </button>
+          </div>
+
+          <div className="response" aria-live="polite">
+            { status === 'success' && <div style={{ color: 'var(--success)', fontWeight:700 }}>{serverMsg || 'Sent — thanks'}</div> }
+            { status === 'error' && <div style={{ color: 'var(--danger)', fontWeight:700 }}>{serverMsg || 'Check the fields'}</div> }
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<MinimalFormFixed />);
+  </script>
+</body>
+</html>
